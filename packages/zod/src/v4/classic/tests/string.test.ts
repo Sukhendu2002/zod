@@ -636,6 +636,22 @@ test("emoji validations", () => {
   expect(() => emoji.parse("1\u{FE0F}")).toThrow();
 });
 
+test("emoji keycaps require a base and enclosing mark", () => {
+  const emoji = z.emoji();
+  emoji.parse("😀1\u20E3#\uFE0F\u20E3*\u20E3");
+
+  for (const input of ["1234567890😀", "#*0123456789😀", "\u20E3", "123\u20E3456", "😀#", "😀*", "😀\u20E3"]) {
+    expect(emoji.safeParse(input).success, input).toBe(false);
+  }
+});
+
+test("emoji validation handles long strings without overflowing the stack", () => {
+  const emoji = z.emoji();
+  const input = "©".repeat(2 ** 23);
+  expect(emoji.safeParse(input).success).toBe(true);
+  expect(emoji.safeParse(input + "!").success).toBe(false);
+});
+
 test("nanoid", () => {
   const nanoid = z.string().nanoid("custom error");
   nanoid.parse("lfNZluvAxMkf7Q8C5H-QS");
